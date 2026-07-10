@@ -14,6 +14,7 @@ _CSV_PATH = Path("logs/metrics.csv")
 _CSV_FIELDNAMES = [
     "timestamp",
     "turn",
+    "sample_id",
     "audio_duration_s",
     "receive_wall_s",
     "stt_latency_s",
@@ -21,6 +22,17 @@ _CSV_FIELDNAMES = [
     "tts_latency_s",
     "total_latency_s",
     "post_receive_to_response_s",
+    "response_wav_duration_s",
+    "receive_start_ms",
+    "receive_end_ms",
+    "stt_start_ms",
+    "stt_end_ms",
+    "llm_start_ms",
+    "llm_end_ms",
+    "tts_start_ms",
+    "tts_end_ms",
+    "response_send_start_ms",
+    "response_send_end_ms",
     "stt_used_partial",
     "transcription",
     "response_chars",
@@ -32,12 +44,24 @@ class TurnMetrics:
     """Timing data for a single pipeline turn."""
 
     turn: int = 0
+    sample_id: str = ""
     audio_duration_s: float = 0.0
     receive_wall_s: float = 0.0
     stt_latency_s: float = 0.0
     llm_latency_s: float = 0.0
     tts_latency_s: float = 0.0
     post_receive_to_response_s: float = 0.0
+    response_wav_duration_s: float = 0.0
+    receive_start_ms: int = 0
+    receive_end_ms: int = 0
+    stt_start_ms: int = 0
+    stt_end_ms: int = 0
+    llm_start_ms: int = 0
+    llm_end_ms: int = 0
+    tts_start_ms: int = 0
+    tts_end_ms: int = 0
+    response_send_start_ms: int = 0
+    response_send_end_ms: int = 0
     stt_used_partial: bool = False
     transcription: str = ""
     response_chars: int = 0
@@ -88,6 +112,7 @@ class MetricsLogger:
         row = {
             "timestamp": time.strftime("%Y-%m-%dT%H:%M:%S"),
             "turn": metrics.turn,
+            "sample_id": metrics.sample_id,
             "audio_duration_s": round(metrics.audio_duration_s, 3),
             "receive_wall_s": round(metrics.receive_wall_s, 3),
             "stt_latency_s": round(metrics.stt_latency_s, 3),
@@ -95,6 +120,17 @@ class MetricsLogger:
             "tts_latency_s": round(metrics.tts_latency_s, 3),
             "total_latency_s": round(metrics.total_latency_s, 3),
             "post_receive_to_response_s": round(metrics.post_receive_to_response_s, 3),
+            "response_wav_duration_s": round(metrics.response_wav_duration_s, 3),
+            "receive_start_ms": metrics.receive_start_ms,
+            "receive_end_ms": metrics.receive_end_ms,
+            "stt_start_ms": metrics.stt_start_ms,
+            "stt_end_ms": metrics.stt_end_ms,
+            "llm_start_ms": metrics.llm_start_ms,
+            "llm_end_ms": metrics.llm_end_ms,
+            "tts_start_ms": metrics.tts_start_ms,
+            "tts_end_ms": metrics.tts_end_ms,
+            "response_send_start_ms": metrics.response_send_start_ms,
+            "response_send_end_ms": metrics.response_send_end_ms,
             "stt_used_partial": int(metrics.stt_used_partial),
             "transcription": metrics.transcription,
             "response_chars": metrics.response_chars,
@@ -131,3 +167,8 @@ def timer():
         yield result
     finally:
         result[0] = time.perf_counter() - t0
+
+
+def now_ms() -> int:
+    """Return current wall-clock time in milliseconds since the Unix epoch."""
+    return time.time_ns() // 1_000_000

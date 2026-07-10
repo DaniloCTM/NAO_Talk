@@ -9,7 +9,7 @@ from faster_whisper import WhisperModel
 # =====================
 # CONFIG
 # =====================
-MODEL_SIZE = "small"
+MODEL_SIZE = "medium"
 SAMPLE_RATE = 16000
 FRAME_DURATION = 30  # ms (10, 20 ou 30)
 VAD_AGGRESSIVENESS = 2

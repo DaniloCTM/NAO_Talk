@@ -28,7 +28,7 @@ from src.llm.base_llm import BaseLLM
 from src.stt.base_stt import BaseSTT
 from src.tts.piper_tts import PiperTTS
 from src.utils.logger import get_logger
-from src.utils.metrics import MetricsLogger, timer
+from src.utils.metrics import MetricsLogger, now_ms, timer
 
 logger = get_logger(__name__)
 
@@ -334,12 +334,16 @@ class TCPServer:
         """Process one client connection."""
         metrics = self.metrics_logger.next_turn() if self.metrics_logger else None
 
+        if metrics:
+            metrics.receive_start_ms = now_ms()
         with timer() as t_recv:
             try:
                 request = self._receive_request(conn)
             except Exception as exc:
                 logger.error("Failed to decode request from %s: %s", addr, exc)
                 return
+        if metrics:
+            metrics.receive_end_ms = now_ms()
 
         if not request.raw_bytes or request.audio.size == 0:
             logger.warning("Empty request from %s, closing.", addr)
@@ -353,6 +357,7 @@ class TCPServer:
             logger.warning("No client metadata received from %s.", addr)
 
         if metrics:
+            metrics.sample_id = str((request.metadata or {}).get("sample_id", ""))
             metrics.audio_duration_s = len(request.audio) / request.sample_rate
             metrics.receive_wall_s = t_recv[0]
 
@@ -360,8 +365,12 @@ class TCPServer:
 
         text = ""
         with timer() as t_post:
+            if metrics:
+                metrics.stt_start_ms = now_ms()
             with timer() as t_stt:
                 text = request.partial_text or self.stt.transcribe(request.audio)
+            if metrics:
+                metrics.stt_end_ms = now_ms()
             if metrics:
                 metrics.stt_latency_s = t_stt[0]
                 metrics.transcription = text
@@ -370,6 +379,8 @@ class TCPServer:
             if text:
                 logger.info("User said: %s", text)
 
+                if metrics:
+                    metrics.llm_start_ms = now_ms()
                 with timer() as t_llm:
                     try:
                         response = self.llm.generate(
@@ -380,17 +391,28 @@ class TCPServer:
                         logger.exception("LLM generation failed for %s: %s", addr, exc)
                         response = "Desculpe, ocorreu um erro ao processar sua solicitação."
                 if metrics:
+                    metrics.llm_end_ms = now_ms()
+                if metrics:
                     metrics.llm_latency_s = t_llm[0]
                     metrics.response_chars = len(response)
                 logger.info("Assistant: %s", response)
 
+                if metrics:
+                    metrics.tts_start_ms = now_ms()
                 with timer() as t_tts:
                     raw_pcm = self.tts.synthesize_raw(response)
                 if metrics:
+                    metrics.tts_end_ms = now_ms()
+                if metrics:
                     metrics.tts_latency_s = t_tts[0]
+                    metrics.response_wav_duration_s = len(raw_pcm) / 2 / self.tts.sample_rate if raw_pcm else 0.0
 
                 wav_response = self._pcm_to_wav(raw_pcm)
+                if metrics:
+                    metrics.response_send_start_ms = now_ms()
                 conn.sendall(wav_response)
+                if metrics:
+                    metrics.response_send_end_ms = now_ms()
                 logger.debug("Sent %d bytes WAV response to %s", len(wav_response), addr)
             else:
                 logger.info("No speech detected from %s.", addr)

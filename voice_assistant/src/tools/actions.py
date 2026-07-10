@@ -26,9 +26,32 @@ _DEFAULT_LED_WAIT_SUBSCRIPTIONS = 1
 _DEFAULT_MOTION_TIMEOUT_S = 5.0
 logger = get_logger(__name__)
 
+_STUB_MODE_ENV = "VOICE_ASSISTANT_TOOL_STUBS"
+_TOOL_STUB_RESPONSES = {
+    "bateria": "Bateria em 75%, e sem carregamento.",
+    "acender_led": "LED do peito aceso em azul.",
+    "apagar_led": "LED do peito apagado.",
+    "acender_olhos": "Olhos acesos em azul.",
+    "apagar_olhos": "Olhos apagados.",
+    "mover_cabeca_esquerda": "Cabeça movida para a esquerda.",
+    "mover_cabeca_direita": "Cabeça movida para a direita.",
+    "centralizar_cabeca": "Cabeça centralizada.",
+}
+
+
+def _stubbed(tool_name: str) -> str | None:
+    if os.getenv(_STUB_MODE_ENV, "").strip().lower() not in {"1", "true", "yes", "on"}:
+        return None
+
+    logger.info("Returning stub response for tool '%s'.", tool_name)
+    return _TOOL_STUB_RESPONSES[tool_name]
+
 def bateria() -> str:
     """Read the NAO battery level from the nao_lola ROS 2 topic."""
     print("Tool executada: bateria()")
+    stub = _stubbed("bateria")
+    if stub is not None:
+        return stub
     if shutil.which("ros2") is None:
         return "Não consegui consultar a bateria porque o comando ros2 não está disponível."
 
@@ -64,42 +87,63 @@ def bateria() -> str:
 def acender_led() -> str:
     """Turn the NAO chest LED blue."""
     print("Tool executada: acender_led()")
+    stub = _stubbed("acender_led")
+    if stub is not None:
+        return stub
     return _set_chest_led(0.0, 0.0, 1.0, success_message="LED do peito aceso em azul.")
 
 
 def apagar_led() -> str:
     """Turn off the NAO chest LED."""
     print("Tool executada: apagar_led()")
+    stub = _stubbed("apagar_led")
+    if stub is not None:
+        return stub
     return _set_chest_led(0.0, 0.0, 0.0, success_message="LED do peito apagado.")
 
 
 def acender_olhos() -> str:
     """Turn both NAO eye LEDs blue."""
     print("Tool executada: acender_olhos()")
+    stub = _stubbed("acender_olhos")
+    if stub is not None:
+        return stub
     return _set_eye_leds(0.0, 0.0, 1.0, success_message="Olhos acesos em azul.")
 
 
 def apagar_olhos() -> str:
     """Turn off both NAO eye LEDs."""
     print("Tool executada: apagar_olhos()")
+    stub = _stubbed("apagar_olhos")
+    if stub is not None:
+        return stub
     return _set_eye_leds(0.0, 0.0, 0.0, success_message="Olhos apagados.")
 
 
 def mover_cabeca_esquerda() -> str:
     """Move the NAO head slightly to the left."""
     print("Tool executada: mover_cabeca_esquerda()")
+    stub = _stubbed("mover_cabeca_esquerda")
+    if stub is not None:
+        return stub
     return _move_joint(index=0, stiffness=0.5, position=0.45, success_message="Cabeça movida para a esquerda.")
 
 
 def mover_cabeca_direita() -> str:
     """Move the NAO head slightly to the right."""
     print("Tool executada: mover_cabeca_direita()")
+    stub = _stubbed("mover_cabeca_direita")
+    if stub is not None:
+        return stub
     return _move_joint(index=0, stiffness=0.5, position=-0.45, success_message="Cabeça movida para a direita.")
 
 
 def centralizar_cabeca() -> str:
     """Return the NAO head to the center position."""
     print("Tool executada: centralizar_cabeca()")
+    stub = _stubbed("centralizar_cabeca")
+    if stub is not None:
+        return stub
     return _move_joint(index=0, stiffness=0.5, position=0.0, success_message="Cabeça centralizada.")
 
 

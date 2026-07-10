@@ -32,7 +32,6 @@ Usage examples
 
 import argparse
 
-from src.audio.recorder import AudioRecorder
 from src.utils.config_loader import load_config
 from src.utils.logger import get_logger
 
@@ -72,7 +71,9 @@ def _parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def _build_recorder(audio_cfg: dict) -> AudioRecorder:
+def _build_recorder(audio_cfg: dict):
+    from src.audio.recorder import AudioRecorder
+
     return AudioRecorder(
         sample_rate=audio_cfg.get("sample_rate", 16000),
         channels=audio_cfg.get("channels", 1),
