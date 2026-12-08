@@ -20,7 +20,7 @@ No servidor rodam:
 
 No NAO roda:
 
-- o script [scripts/client.sh](/home/danilo/Faculdade/TCC/code/voice_assistant/scripts/client.sh:1)
+- o script [scripts/client.sh](scripts/client.sh)
 - captura de áudio com `arecord`
 - envio para o servidor com `nc`
 - reprodução da resposta com `aplay`

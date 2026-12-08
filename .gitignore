@@ -12,3 +12,4 @@ voice_assistant/logs/
 
 # Local model binaries
 voice_assistant/models/*.onnx
+.codex
